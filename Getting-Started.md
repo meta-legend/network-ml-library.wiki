@@ -29,6 +29,57 @@ manager instead of vcpkg.
 > Visual Studio users can also use **File > Open > Folder** to open the repository
 > as a CMake project.
 
+## Using it in your own CMake project
+
+There are three common ways to consume the library from another CMake project. In
+every case you link the same target, `NetworkML::networkml`, and the include paths
+and the libcurl dependency are wired up for you automatically.
+
+### FetchContent (simplest: pull from GitHub at build time)
+
+No separate install step. CMake downloads and builds the library as part of your
+own build.
+
+```cmake
+include(FetchContent)
+FetchContent_Declare(NetworkML
+    GIT_REPOSITORY https://github.com/meta-legend/Network-ML-Library.git
+    GIT_TAG main)
+FetchContent_MakeAvailable(NetworkML)
+
+target_link_libraries(myapp PRIVATE NetworkML::networkml)
+```
+
+### find_package (install once, reuse everywhere)
+
+Install the library to a prefix, then any project can find it with
+`find_package`. First install it:
+
+```sh
+cmake -B build -S . -DCMAKE_TOOLCHAIN_FILE=%VCPKG_ROOT%/scripts/buildsystems/vcpkg.cmake
+cmake --build build --config Release
+cmake --install build --prefix C:/libs/networkml
+```
+
+Then, in your project's CMakeLists.txt:
+
+```cmake
+find_package(NetworkML REQUIRED)
+target_link_libraries(myapp PRIVATE NetworkML::networkml)
+```
+
+Point CMake at the install location when you configure your project:
+`-DCMAKE_PREFIX_PATH=C:/libs/networkml`.
+
+### add_subdirectory (vendored copy)
+
+If you keep a copy of the library inside your own repository:
+
+```cmake
+add_subdirectory(third_party/Network-ML-Library)
+target_link_libraries(myapp PRIVATE NetworkML::networkml)
+```
+
 ## Prebuilt binaries (Windows)
 
 For Windows users on the matching MSVC toolset, prebuilt binaries are attached to
