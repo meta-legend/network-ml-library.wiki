@@ -93,7 +93,7 @@ your own build. Pin a release tag for reproducibility.
 include(FetchContent)
 FetchContent_Declare(NetworkML
     GIT_REPOSITORY https://github.com/meta-legend/Network-ML-Library.git
-    GIT_TAG v2.0.1)
+    GIT_TAG v2.0.0)
 FetchContent_MakeAvailable(NetworkML)
 
 target_link_libraries(myapp PRIVATE NetworkML::networkml)
