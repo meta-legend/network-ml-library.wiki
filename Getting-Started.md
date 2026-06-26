@@ -31,45 +31,97 @@ manager instead of vcpkg.
 
 ## Using it in your own CMake project
 
-There are three common ways to consume the library from another CMake project. In
-every case you link the same target, `NetworkML::networkml`, and the include paths
-and the libcurl dependency are wired up for you automatically.
+In every case you link the same target, `NetworkML::networkml`, and the include
+paths and the libcurl dependency are wired up for you automatically. The
+**recommended** way is the vcpkg registry: it makes Network ML behave like any
+other vcpkg dependency — installed automatically, Debug/Release handled for you,
+and identical on Windows, Linux, and macOS.
 
-### FetchContent (simplest: pull from GitHub at build time)
+### vcpkg registry (recommended)
 
-No separate install step. CMake downloads and builds the library as part of your
-own build.
+Network ML is published through its own
+[vcpkg registry](https://github.com/meta-legend/vcpkg-registry), so vcpkg fetches,
+builds, and installs it for you. There is **no manual install step** and nothing to
+put on `CMAKE_PREFIX_PATH`.
+
+1. Next to your `vcpkg.json`, add a `vcpkg-configuration.json` that registers the
+   registry and routes the `network-ml` package to it:
+
+   ```json
+   {
+     "default-registry": {
+       "kind": "builtin",
+       "baseline": "<your usual vcpkg baseline commit>"
+     },
+     "registries": [
+       {
+         "kind": "git",
+         "repository": "https://github.com/meta-legend/vcpkg-registry",
+         "baseline": "<latest commit of the registry>",
+         "packages": [ "network-ml" ]
+       }
+     ]
+   }
+   ```
+
+   Get the registry baseline with
+   `git ls-remote https://github.com/meta-legend/vcpkg-registry HEAD`.
+
+2. Add the dependency to your `vcpkg.json`:
+
+   ```json
+   { "dependencies": [ "network-ml" ] }
+   ```
+
+3. Consume it like any installed package — that is the entire CMake change:
+
+   ```cmake
+   find_package(NetworkML CONFIG REQUIRED)
+   target_link_libraries(myapp PRIVATE NetworkML::networkml)
+   ```
+
+Configure with the vcpkg toolchain (`-DCMAKE_TOOLCHAIN_FILE=…/vcpkg.cmake`, or a
+CMake preset) and vcpkg installs Network ML into your project's `vcpkg_installed`
+tree on the fly.
+
+### FetchContent (no vcpkg: pull from GitHub at build time)
+
+No vcpkg and no install step — CMake downloads and builds the library as part of
+your own build. Pin a release tag for reproducibility.
 
 ```cmake
 include(FetchContent)
 FetchContent_Declare(NetworkML
     GIT_REPOSITORY https://github.com/meta-legend/Network-ML-Library.git
-    GIT_TAG main)
+    GIT_TAG v2.0.1)
 FetchContent_MakeAvailable(NetworkML)
 
 target_link_libraries(myapp PRIVATE NetworkML::networkml)
 ```
 
-### find_package (install once, reuse everywhere)
+### find_package from a manual install
 
-Install the library to a prefix, then any project can find it with
-`find_package`. First install it:
+If you would rather not use the registry, install the library to a prefix yourself
+and point `find_package` at it. Install **both** configurations so Debug and
+Release consumers each get the matching static library:
 
 ```sh
-cmake -B build -S . -DCMAKE_TOOLCHAIN_FILE=%VCPKG_ROOT%/scripts/buildsystems/vcpkg.cmake
+cmake -B build -S . -G "Ninja Multi-Config" -DCMAKE_TOOLCHAIN_FILE=%VCPKG_ROOT%/scripts/buildsystems/vcpkg.cmake
 cmake --build build --config Release
-cmake --install build --prefix C:/libs/networkml
+cmake --install build --config Release --prefix C:/libs/networkml-release
+cmake --build build --config Debug
+cmake --install build --config Debug   --prefix C:/libs/networkml-debug
 ```
 
-Then, in your project's CMakeLists.txt:
+Then in your project's CMakeLists.txt:
 
 ```cmake
-find_package(NetworkML REQUIRED)
+find_package(NetworkML CONFIG REQUIRED)
 target_link_libraries(myapp PRIVATE NetworkML::networkml)
 ```
 
-Point CMake at the install location when you configure your project:
-`-DCMAKE_PREFIX_PATH=C:/libs/networkml`.
+…and point CMake at the matching prefix per configuration with
+`-DCMAKE_PREFIX_PATH=C:/libs/networkml-release` (or `-debug`).
 
 ### add_subdirectory (vendored copy)
 
