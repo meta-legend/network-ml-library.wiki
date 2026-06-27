@@ -34,7 +34,7 @@ manager instead of vcpkg.
 In every case you link the same target, `NetworkML::networkml`, and the include
 paths and the libcurl dependency are wired up for you automatically. The
 **recommended** way is the vcpkg registry: it makes Network ML behave like any
-other vcpkg dependency — installed automatically, Debug/Release handled for you,
+other vcpkg dependency - installed automatically, Debug/Release handled for you,
 and identical on Windows, Linux, and macOS.
 
 ### vcpkg registry (recommended)
@@ -73,7 +73,7 @@ put on `CMAKE_PREFIX_PATH`.
    { "dependencies": [ "network-ml" ] }
    ```
 
-3. Consume it like any installed package — that is the entire CMake change:
+3. Consume it like any installed package - that is the entire CMake change:
 
    ```cmake
    find_package(NetworkML CONFIG REQUIRED)
@@ -86,7 +86,7 @@ tree on the fly.
 
 ### FetchContent (no vcpkg: pull from GitHub at build time)
 
-No vcpkg and no install step — CMake downloads and builds the library as part of
+No vcpkg and no install step - CMake downloads and builds the library as part of
 your own build. Pin a release tag for reproducibility.
 
 ```cmake
