@@ -1,17 +1,16 @@
 # Network ML
 
-A simple, modern C++ library for **REST API requests** and **LLM chat** (local via
-[Ollama](https://ollama.com), or cloud providers), built on **libcurl**.
+A simple, modern C++ library for REST API requests and LLM chat (local via
+[Ollama](https://ollama.com), or cloud providers), built on libcurl.
 
 ```cpp
 #include "networkml.h"
-using namespace ML;
 
-Requests req;
-Response r = req.get("https://api.example.com/data");
+ML::Requests req;
+ML::Response r = req.get("https://api.example.com/data");
 if (r.ok()) std::cout << r.status << "\n" << r.body;
 
-Chat chat(Provider::Ollama, "llama3.2:1b");
+ML::Chat chat(Provider::Ollama, "llama3.2:1b");
 std::cout << chat.ask("Explain RAII in one sentence.");
 ```
 
@@ -31,7 +30,3 @@ std::cout << chat.ask("Explain RAII in one sentence.");
 - Token streaming, reasoning-token support, conversation memory, save/load history
 - Cross-platform file utilities built on `std::filesystem`
 - Built on statically-linked libcurl (HTTPS via Schannel on Windows), C++17
-
-## License
-
-MIT. See the [LICENSE](https://github.com/meta-legend/Network-ML-Library/blob/main/LICENSE).
