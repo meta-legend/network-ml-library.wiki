@@ -1,51 +1,56 @@
 # Getting Started
 
-## Requirements
+Pick the path that fits how you build your project. The first option is the
+simplest; for any other setup, scroll down.
 
-- A **C++17** compiler (MSVC 2017+, GCC 8+, or Clang 7+)
-- [CMake](https://cmake.org) 3.15+
-- [vcpkg](https://github.com/microsoft/vcpkg) (provides the dependencies in `vcpkg.json`: `curl` and `nlohmann-json`)
-- For the `Chat` features against a local model: [Ollama](https://ollama.com) with a model pulled, e.g. `ollama pull llama3.2:1b`
+| Path | Best for | Needs |
+|---|---|---|
+| [1. Windows prebuilt zip](#1-windows-prebuilt-zip-easiest) | Windows + MSVC, no package manager | MSVC, nothing else |
+| [2. vcpkg registry](#2-vcpkg-registry-recommended-for-cmake-projects) | Any platform, project already uses vcpkg | vcpkg, CMake 3.15+, C++17 |
+| [3. Build from source + install](#3-build-from-source--findpackage) | Linux/macOS, or CMake without the registry | CMake 3.15+, C++17, libcurl + nlohmann_json available to CMake |
+| [4. Other CMake integrations](#4-other-cmake-integrations) | FetchContent or vendored copy | CMake 3.15+ |
 
-## Building from source (any platform)
+For the `Chat` LLM features, see [Chat requirements](#chat-llm-requirements) at the end.
 
-This is the universal path. CMake builds the library and vcpkg supplies the dependencies.
+---
 
-```sh
-git clone https://github.com/meta-legend/Network-ML-Library
-cd Network-ML-Library
+## 1. Windows prebuilt zip (easiest)
 
-# Configure, pointing CMake at your vcpkg toolchain
-cmake -B build -S . -DCMAKE_TOOLCHAIN_FILE=%VCPKG_ROOT%/scripts/buildsystems/vcpkg.cmake
+The fastest way on Windows with MSVC. Download a zip, drop the files into your
+project, link one `.lib`. No CMake, no vcpkg, no other dependencies.
 
-# Build the static library
-cmake --build build --config Release
-```
+1. From the latest
+   [Release](https://github.com/meta-legend/Network-ML-Library/releases),
+   download `networkml-<version>-windows-x64.zip`. The zip contains:
+   - `networkml.h` (the only header you include)
+   - `lib/networkml.lib` (Release, /MD) and `lib/networkmld.lib` (Debug, /MDd)
 
-This produces a static library (`networkml`) you can link into your own project.
-On Linux/macOS, drop the toolchain flag if libcurl comes from your system package
-manager instead of vcpkg.
+2. In your project:
+   - Add the folder containing `networkml.h` to your include paths.
+   - Add the `lib/` folder to your library paths.
+   - Link `networkml.lib` (Release) or `networkmld.lib` (Debug).
 
-> Visual Studio users can also use **File > Open > Folder** to open the repository
-> as a CMake project.
+That is the whole setup. Those libraries are **self-contained**: libcurl and
+zlib are merged in, and the required Windows system libraries auto-link via
+`#pragma comment(lib, ...)` inside the header. You do not link curl or
+nlohmann_json yourself.
 
-## Using it in your own CMake project
+> Only works for the matching MSVC toolset and configuration. For Linux/macOS,
+> a different compiler, or projects already using a package manager, use one
+> of the options below.
 
-In every case you link the same target, `NetworkML::networkml`, and the include
-paths and the libcurl dependency are wired up for you automatically. The
-**recommended** way is the vcpkg registry: it makes Network ML behave like any
-other vcpkg dependency - installed automatically, Debug/Release handled for you,
-and identical on Windows, Linux, and macOS.
+---
 
-### vcpkg registry (recommended)
+## 2. vcpkg registry (recommended for CMake projects)
 
 Network ML is published through its own
-[vcpkg registry](https://github.com/meta-legend/vcpkg-registry), so vcpkg fetches,
-builds, and installs it for you. There is **no manual install step** and nothing to
-put on `CMAKE_PREFIX_PATH`.
+[vcpkg registry](https://github.com/meta-legend/vcpkg-registry), so vcpkg
+fetches, builds, and installs it for you. There is **no manual install step**
+and nothing to put on `CMAKE_PREFIX_PATH`. Identical setup on Windows, Linux,
+and macOS, with Debug/Release handled automatically.
 
-1. Next to your `vcpkg.json`, add a `vcpkg-configuration.json` that registers the
-   registry and routes the `network-ml` package to it:
+1. Next to your `vcpkg.json`, add a `vcpkg-configuration.json` that registers
+   the registry and routes the `network-ml` package to it:
 
    ```json
    {
@@ -73,21 +78,69 @@ put on `CMAKE_PREFIX_PATH`.
    { "dependencies": [ "network-ml" ] }
    ```
 
-3. Consume it like any installed package - that is the entire CMake change:
+3. In your CMakeLists.txt - this is the entire CMake change:
 
    ```cmake
    find_package(NetworkML CONFIG REQUIRED)
    target_link_libraries(myapp PRIVATE NetworkML::networkml)
    ```
 
-Configure with the vcpkg toolchain (`-DCMAKE_TOOLCHAIN_FILE=…/vcpkg.cmake`, or a
-CMake preset) and vcpkg installs Network ML into your project's `vcpkg_installed`
-tree on the fly.
+Configure with the vcpkg toolchain
+(`-DCMAKE_TOOLCHAIN_FILE=…/vcpkg.cmake`, or a CMake preset) and vcpkg installs
+Network ML into your project's `vcpkg_installed` tree on the fly. vcpkg also
+pulls in libcurl and nlohmann_json as transitive dependencies of the port,
+and `find_package(NetworkML)` chains `find_dependency` for both - you do
+**not** name them in your CMakeLists.
 
-### FetchContent (no vcpkg: pull from GitHub at build time)
+---
 
-No vcpkg and no install step - CMake downloads and builds the library as part of
-your own build. Pin a release tag for reproducibility.
+## 3. Build from source + `find_package`
+
+Clone, build with CMake, install to a prefix, then `find_package` from your
+own project. Works without the registry - use this on Linux/macOS with system
+packages, or when you want to vendor a specific commit.
+
+```sh
+git clone https://github.com/meta-legend/Network-ML-Library
+cd Network-ML-Library
+
+# Configure (if you use vcpkg for the deps, point CMake at its toolchain):
+cmake -B build -S . -DCMAKE_TOOLCHAIN_FILE=%VCPKG_ROOT%/scripts/buildsystems/vcpkg.cmake
+# On Linux/macOS with system packages (apt/brew), drop the toolchain flag.
+
+# Build + install. On MSVC install both configs so Debug and Release
+# consumers each get a matching static library:
+cmake --build build --config Release
+cmake --install build --config Release --prefix C:/libs/networkml-release
+cmake --build build --config Debug
+cmake --install build --config Debug   --prefix C:/libs/networkml-debug
+```
+
+In your project's CMakeLists.txt:
+
+```cmake
+find_package(NetworkML CONFIG REQUIRED)
+target_link_libraries(myapp PRIVATE NetworkML::networkml)
+```
+
+Point CMake at the matching prefix per configuration with
+`-DCMAKE_PREFIX_PATH=C:/libs/networkml-release` (or `-debug`).
+
+> **Heads up on dependencies.** `find_package(NetworkML)` automatically chains
+> `find_dependency(CURL)` and `find_dependency(nlohmann_json CONFIG)`. You do
+> not name them in `target_link_libraries`, but they still have to be
+> discoverable on the consumer side - via vcpkg, distro packages
+> (`apt install libcurl4-openssl-dev nlohmann-json3-dev`), Homebrew
+> (`brew install nlohmann-json`; curl ships with macOS), or any other install.
+
+> Visual Studio users can also use **File > Open > Folder** to open the
+> repository as a CMake project.
+
+---
+
+## 4. Other CMake integrations
+
+### FetchContent (no install, pulled from GitHub at build time)
 
 ```cmake
 include(FetchContent)
@@ -99,29 +152,8 @@ FetchContent_MakeAvailable(NetworkML)
 target_link_libraries(myapp PRIVATE NetworkML::networkml)
 ```
 
-### find_package from a manual install
-
-If you would rather not use the registry, install the library to a prefix yourself
-and point `find_package` at it. Install **both** configurations so Debug and
-Release consumers each get the matching static library:
-
-```sh
-cmake -B build -S . -G "Ninja Multi-Config" -DCMAKE_TOOLCHAIN_FILE=%VCPKG_ROOT%/scripts/buildsystems/vcpkg.cmake
-cmake --build build --config Release
-cmake --install build --config Release --prefix C:/libs/networkml-release
-cmake --build build --config Debug
-cmake --install build --config Debug   --prefix C:/libs/networkml-debug
-```
-
-Then in your project's CMakeLists.txt:
-
-```cmake
-find_package(NetworkML CONFIG REQUIRED)
-target_link_libraries(myapp PRIVATE NetworkML::networkml)
-```
-
-…and point CMake at the matching prefix per configuration with
-`-DCMAKE_PREFIX_PATH=C:/libs/networkml-release` (or `-debug`).
+Pin a release tag for reproducibility. libcurl and nlohmann_json still have
+to come from your environment (vcpkg toolchain, distro packages, etc.).
 
 ### add_subdirectory (vendored copy)
 
@@ -132,24 +164,20 @@ add_subdirectory(third_party/Network-ML-Library)
 target_link_libraries(myapp PRIVATE NetworkML::networkml)
 ```
 
-## Prebuilt binaries (Windows)
+Same dependency requirement as FetchContent.
 
-For Windows users on the matching MSVC toolset, prebuilt binaries are attached to
-each [Release](https://github.com/meta-legend/Network-ML-Library/releases). The
-release zip contains:
+---
 
-- `networkml.h` (the only header you include)
-- `networkml.lib` (Release) and `networkmld.lib` (Debug)
+## Chat (LLM) requirements
 
-These libraries are **self-contained**: libcurl and zlib are merged in, and the
-required Windows system libraries auto-link. So you only need to:
+For the `Chat` features:
 
-1. Add the folder with `networkml.h` to your include paths.
-2. Add the folder with the `.lib` to your library paths.
-3. Link `networkml.lib` (Release) or `networkmld.lib` (Debug). That is all.
+- **Local model:** [Ollama](https://ollama.com) running, with a model pulled
+  (e.g. `ollama pull llama3.2:1b`).
+- **Cloud providers** (OpenAI, Anthropic, Groq, OpenRouter, DeepSeek): an API
+  key passed to the `Chat` constructor.
 
-Prebuilt binaries only work for the matching compiler/toolset and configuration.
-For any other setup, build from source with CMake.
+---
 
 ## First program
 
