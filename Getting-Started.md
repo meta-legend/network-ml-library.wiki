@@ -44,7 +44,7 @@ nlohmann_json yourself.
 ## 2. vcpkg registry (recommended for CMake projects)
 
 Network ML is published through its own
-[vcpkg registry](https://github.com/meta-legend/network-ml-vcpkg-registry), so vcpkg
+[vcpkg registry](https://github.com/meta-legend/meta-legend-vcpkg-registry), so vcpkg
 fetches, builds, and installs it for you. There is **no manual install step**
 and nothing to put on `CMAKE_PREFIX_PATH`. Identical setup on Windows, Linux,
 and macOS, with Debug/Release handled automatically.
@@ -61,7 +61,7 @@ and macOS, with Debug/Release handled automatically.
      "registries": [
        {
          "kind": "git",
-         "repository": "https://github.com/meta-legend/network-ml-vcpkg-registry",
+         "repository": "https://github.com/meta-legend/meta-legend-vcpkg-registry",
          "baseline": "<latest commit of the registry>",
          "packages": [ "network-ml" ]
        }
@@ -70,7 +70,7 @@ and macOS, with Debug/Release handled automatically.
    ```
 
    Get the registry baseline with
-   `git ls-remote https://github.com/meta-legend/network-ml-vcpkg-registry HEAD`.
+   `git ls-remote https://github.com/meta-legend/meta-legend-vcpkg-registry HEAD`.
 
 2. Add the dependency to your `vcpkg.json`:
 
