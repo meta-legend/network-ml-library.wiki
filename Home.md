@@ -19,7 +19,8 @@ std::cout << chat.ask("Explain RAII in one sentence.");
 - **[Getting Started](Getting-Started)**: requirements, building with CMake + vcpkg, prebuilt binaries
 - **[Requests](Requests)**: the HTTP client (verbs, `Response`, auth, downloads, uploads, retries)
 - **[Chat](Chat)**: the LLM client (providers, streaming, reasoning, history)
-- **[File](File)**: cross-platform file and folder utilities
+
+> `ML::File` moved to [File ML](https://github.com/meta-legend/file-ml-library) in v2.1.
 
 ## Features at a glance
 
@@ -28,5 +29,4 @@ std::cout << chat.ask("Explain RAII in one sentence.");
 - Auth helpers, URL encoding, file download/upload, and opt-in retries with backoff
 - `Chat` across **Ollama, Groq, OpenRouter, DeepSeek, OpenAI, Anthropic** behind one API
 - Token streaming, reasoning-token support, conversation memory, save/load history
-- Cross-platform file utilities built on `std::filesystem`
 - Built on statically-linked libcurl (HTTPS via Schannel on Windows), C++17
