@@ -20,7 +20,7 @@ std::cout << chat.ask("Explain RAII in one sentence.");
 - **[Requests](Requests)**: the HTTP client (verbs, `Response`, auth, downloads, uploads, retries)
 - **[Chat](Chat)**: the LLM client (providers, streaming, reasoning, history)
 
-> `ML::File` moved to [File ML](https://github.com/meta-legend/file-ml-library) in v2.1.
+> `ML::File` lives in [File ML](https://github.com/meta-legend/file-ml-library) now.
 
 ## Features at a glance
 
